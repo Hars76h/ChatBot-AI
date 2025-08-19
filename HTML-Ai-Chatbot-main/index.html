@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/material-design-lite/1.3.0/material.indigo-pink.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/material-design-icons/3.0.1/iconfont/material-icons.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Assistant</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Roboto, sans-serif;
+            background-color: #FAFAFA;
+            color: #212121;
+            transition: background 0.3s, color 0.3s;
+        }
+        body.dark {
+            background: #121212;
+            color: white;
+        }
+        .header {
+            background-color: #6200EA;
+            color: white;
+            padding: 16px;
+            text-align: center;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header .title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 400px;
+            margin: auto;
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            background-color: white;
+            overflow: hidden;
+        }
+        body.dark .container {
+            background: #1e1e1e;
+        }
+        .chatbox {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .chat-message {
+            padding: 10px 15px;
+            border-radius: 20px;
+            max-width: 80%;
+            word-wrap: break-word;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+        }
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #7E57C2, #6200EA);
+            color: white;
+            border-top-left-radius: 0;
+        }
+        .assistant-message {
+            align-self: flex-start;
+            background-color: #E0E0E0;
+            color: #212121;
+            border-top-right-radius: 0;
+        }
+        body.dark .assistant-message {
+            background: #2c2c2c;
+            color: white;
+        }
+        .chat-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+        }
+        .input-area {
+            padding: 10px;
+            border-top: 1px solid #E0E0E0;
+            background-color: #F5F5F5;
+            display: flex;
+            align-items: center;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #E0E0E0;
+            border-radius: 20px;
+            margin-right: 10px;
+        }
+        .input-area button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 20px;
+            background-color: #6200EA;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+        .input-area button:hover {
+            background-color: #3700B3;
+        }
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            margin: 5px 0;
+        }
+        .typing-indicator span {
+            width: 6px;
+            height: 6px;
+            background: #6200EA;
+            border-radius: 50%;
+            animation: bounce 1s infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0.8); }
+            40% { transform: scale(1.2); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">
+            <img src="https://cdn-icons-png.flaticon.com/512/4712/4712035.png" class="chat-avatar">
+            <span>Chat Assistant</span>
+        </div>
+        <button id="themeToggle" style="background:none; border:none; color:white; cursor:pointer;">
+            <i class="fas fa-moon"></i>
+        </button>
+    </div>
+    <div class="container">
+        <div id="chatbox" class="chatbox"></div>
+        <div class="input-area">
+            <input id="chatInput" type="text" placeholder="Type your message" />
+            <button id="sendButton"><span class="material-icons">send</span></button>
+        </div>
+    </div>
+
+    <script>
+        const sendButton = document.getElementById("sendButton");
+        const chatInput = document.getElementById('chatInput');
+        const chatbox = document.getElementById('chatbox');
+        const themeToggle = document.getElementById("themeToggle");
+
+        // Theme toggle
+        themeToggle.addEventListener("click", () => {
+            document.body.classList.toggle("dark");
+            themeToggle.innerHTML = document.body.classList.contains("dark")
+                ? '<i class="fas fa-sun"></i>'
+                : '<i class="fas fa-moon"></i>';
+        });
+
+        function displayMessage(message, isUser) {
+            const msgElem = document.createElement('div');
+            msgElem.className = `chat-message ${isUser ? 'user-message' : 'assistant-message'}`;
+
+            if (!isUser) {
+                const avatar = document.createElement("img");
+                avatar.src = "https://cdn-icons-png.flaticon.com/512/4712/4712035.png";
+                avatar.className = "chat-avatar";
+                msgElem.appendChild(avatar);
+            }
+
+            const textElem = document.createElement("div");
+            textElem.textContent = message;
+            msgElem.appendChild(textElem);
+
+            chatbox.appendChild(msgElem);
+            chatbox.scrollTop = chatbox.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const indicator = document.createElement("div");
+            indicator.className = "typing-indicator";
+            indicator.innerHTML = "<span></span><span></span><span></span>";
+            indicator.id = "typing";
+            chatbox.appendChild(indicator);
+            chatbox.scrollTop = chatbox.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const indicator = document.getElementById("typing");
+            if (indicator) indicator.remove();
+        }
+
+        async function callApi(apiUrl, prompt) {
+            showTypingIndicator();
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({prompt})
+            });
+            hideTypingIndicator();
+            return response.json();
+        }
+
+        sendButton.addEventListener('click', async () => {
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            displayMessage(message, true);
+            chatInput.value = '';
+
+            const apiUrl = 'https://backend.buildpicoapps.com/aero/run/llm-api?pk=v1-Z0FBQUFBQm5HUEtMSjJkakVjcF9IQ0M0VFhRQ0FmSnNDSHNYTlJSblE0UXo1Q3RBcjFPcl9YYy1OZUhteDZWekxHdWRLM1M1alNZTkJMWEhNOWd4S1NPSDBTWC12M0U2UGc9PQ==';
+
+            try {
+                const data = await callApi(apiUrl, message);
+                if (data.status === 'success') {
+                    displayMessage(data.text, false);
+                } else {
+                    displayMessage('An error occurred. Please try again.', false);
+                } 
+            } catch (error) {
+                console.error('Error:', error);
+                hideTypingIndicator();
+                displayMessage('An error occurred. Please try again.', false);
+            }
+        });
+
+        chatInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") sendButton.click();
+        });
+    </script>
+</body>
+</html>
